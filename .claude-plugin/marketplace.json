@@ -1,0 +1,54 @@
+{
+  "name": "lingxi-skills",
+  "owner": {
+    "name": "mgsnjtgzx",
+    "email": "mgsnjtgzx@users.noreply.github.com"
+  },
+  "metadata": {
+    "description": "WPS Lingxi agent skill collection: document processing, desktop automation, browser, Docker, vision, agriculture, and 50+ CLI-Anything tool harnesses"
+  },
+  "plugins": [
+    {
+      "name": "lingxi-office",
+      "source": "./plugins/lingxi-office",
+      "description": "Office document processing skills for Word, Excel, PowerPoint, PDF",
+      "version": "1.0.0",
+      "category": "productivity"
+    },
+    {
+      "name": "lingxi-content",
+      "source": "./plugins/lingxi-content",
+      "description": "Content creation and research skills: paper writing, deep research, handdrawn PPT, public account writing",
+      "version": "1.0.0",
+      "category": "productivity"
+    },
+    {
+      "name": "lingxi-devops",
+      "source": "./plugins/lingxi-devops",
+      "description": "Development and operations skills: Docker, browser automation, desktop control, web builder, workflow automation",
+      "version": "1.0.0",
+      "category": "development"
+    },
+    {
+      "name": "lingxi-domain",
+      "source": "./plugins/lingxi-domain",
+      "description": "Domain-specific skills: agriculture census, agriculture environment, bidding audit, stock analysis, camera management",
+      "version": "1.0.0",
+      "category": "domain"
+    },
+    {
+      "name": "lingxi-meta",
+      "source": "./plugins/lingxi-meta",
+      "description": "Meta skills for agent self-improvement: skill creator, self-evolution, knowledge management",
+      "version": "1.0.0",
+      "category": "productivity"
+    },
+    {
+      "name": "cli-anything",
+      "source": "./plugins/cli-anything",
+      "description": "CLI harness collection: 50+ tool-specific skills for desktop apps, CLIs, and creative tools",
+      "version": "1.0.0",
+      "category": "development"
+    }
+  ]
+}
