@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>AI Agent 工程报告</title>
+<style>
+@page {size:A4;margin:0}
+* {box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+html,body {margin:0}
+body {font-family:"Microsoft YaHei",sans-serif;font-size:12pt;color:#233043;line-height:1.5}
+.page {width:210mm;height:297mm;padding:18mm;position:relative;break-after:page}
+.page:last-child {break-after:auto}
+h1 {font-size:24pt;margin:0 0 8mm;line-height:1.3}
+h2 {font-size:17pt;margin:5mm 0;line-height:1.4}
+p {margin:3mm 0}
+pre {font-size:10.5pt;line-height:1.5;font-family:Consolas,monospace;background:#eef2f7;padding:4mm;white-space:pre;margin:4mm 0}
+code {font:inherit;white-space:inherit}
+table {border-collapse:collapse;width:100%;font-size:11pt;table-layout:fixed}
+th,td {border:1px solid #b5c1cc;padding:3mm;text-align:left}
+th {background:#e7edf5}
+footer {position:absolute;left:18mm;bottom:8mm;font-size:9pt;line-height:1.2;color:#526170}
+[data-qc="toc"] a {display:flex;justify-content:space-between;color:#233043;text-decoration:none;margin:5mm 0}
+.cover-title {margin-top:50mm}
+img {display:block;width:40mm;height:auto;margin:3mm 0}
+</style>
+<body>
+<section class="page" data-section="cover">
+  <h1 class="cover-title">AI Agent 工程报告</h1>
+  <p>确定性脚本检查 / Deterministic Quality Checks</p>
+  <p>封面保留有意留白，内容完整性与版面可由脚本核对。</p>
+</section>
+<section class="page" data-section="front">
+  <h1>目录</h1>
+  <nav data-qc="toc">
+    <a href="#concept"><span>一、基础概念</span><span data-toc-page></span></a>
+    <a href="#comparison"><span>二、能力对比</span><span data-toc-page></span></a>
+  </nav>
+  <footer data-region="footer">目录 <span data-page-number></span></footer>
+</section>
+<section class="page" data-section="body">
+  <h1 id="concept">一、基础概念</h1>
+  <p>Agent 使用模型、工具与记忆协同完成任务。English terms: Agent, Tools, Memory.</p>
+  <h2>代码示例</h2>
+  <pre><code>def run_agent(task):
+    if task:
+        result = "ready"
+        return result
+    return None</code></pre>
+  <p><strong>说明：</strong><span>嵌套文字和正常底纹均应通过检查。</span></p>
+  <img alt="状态示意" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='50'%3E%3Crect width='160' height='50' fill='%23c8dbe8'/%3E%3Ccircle cx='25' cy='25' r='12' fill='%2323394d'/%3E%3C/svg%3E">
+  <footer data-region="footer">正文 <span data-page-number></span></footer>
+</section>
+<section class="page" data-section="body">
+  <h1 id="comparison">二、能力对比</h1>
+  <table data-table-group="comparison">
+    <thead><tr><th>维度</th><th>普通 LLM</th><th>AI Agent</th></tr></thead>
+    <tbody>
+      <tr><td>任务执行</td><td>生成文本</td><td>调用工具</td></tr>
+      <tr><td>状态管理</td><td>上下文</td><td>记忆与任务状态</td></tr>
+    </tbody>
+  </table>
+  <p>表格各行应完整保留，目录显示正文页码。</p>
+  <svg xmlns="http://www.w3.org/2000/svg" width="280" height="70" viewBox="0 0 280 70"><rect x="1" y="1" width="278" height="68" fill="#eef2f7" stroke="#526170"/><text x="12" y="40" font-size="16">Agent workflow diagram</text></svg>
+  <footer data-region="footer">正文 <span data-page-number></span></footer>
+</section>
+</body></html>

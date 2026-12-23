@@ -1,0 +1,12 @@
+# macOS arm64 / Python 3.12，2026-10-12 干净环境安装及视频/色键回归通过。
+# 本组合的 NumPy wheel 要求 macOS 14+；其他平台须独立验证。
+certifi==2026.7.22
+charset-normalizer==3.5.2
+idna==3.20
+imageio-ffmpeg==0.6.0
+numpy==2.5.4
+opencv-python-headless==5.0.0.93
+packaging==26.3
+pillow==11.3.0
+requests==2.34.2
+urllib3==2.8.0

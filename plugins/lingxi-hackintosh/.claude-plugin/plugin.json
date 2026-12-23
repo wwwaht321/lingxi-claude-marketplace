@@ -1,0 +1,8 @@
+{
+  "name": "lingxi-hackintosh",
+  "description": "黑苹果：OpenCore 全栈配置与 EFI 审计",
+  "version": "2.0.0",
+  "author": {
+    "name": "lingxi-user"
+  }
+}

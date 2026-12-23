@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ page_title }}</title>
+  <style>{{ leaflet_css | safe }}</style>
+  {% if basemap_css %}<style>{{ basemap_css | safe }}</style>{% endif %}
+  <style>{{ shared_css | safe }}</style>
+  <style>{{ theme_css | safe }}</style>
+</head>
+<body>
+  <main id="imb-app" class="imb-app imb-atlas-app map-list-app">
+    <header class="imb-header">
+      <button id="imb-collapse" class="imb-icon-button imb-sidebar-toggle" type="button"
+        aria-controls="imb-sidebar" aria-expanded="true">
+        <span aria-hidden="true">☰</span>
+        <span class="imb-visually-hidden" id="imb-collapse-label"></span>
+      </button>
+      <div class="imb-heading">
+        <div id="imb-eyebrow" class="imb-eyebrow"></div>
+        <h1 id="imb-title"></h1>
+        <p id="imb-subtitle" class="imb-subtitle"></p>
+      </div>
+      <div id="imb-summary" class="imb-kpi-strip" aria-live="polite"></div>
+      <div class="imb-header-actions">
+        <button id="imb-reset" class="imb-button imb-button-quiet" type="button"></button>
+      </div>
+    </header>
+
+    <section class="imb-command-bar" aria-label="{{ catalog.shared.map_filters }}">
+      <div class="imb-search-shell">
+        <span class="imb-search-icon" aria-hidden="true">⌕</span>
+        <label id="imb-search-label" class="imb-visually-hidden" for="imb-search"></label>
+        <input id="imb-search" class="imb-search-input" type="search" autocomplete="off">
+        <kbd class="imb-search-hint">/</kbd>
+      </div>
+      <div id="imb-filters" class="imb-filter-bar"></div>
+    </section>
+
+    <div class="imb-workspace">
+      <aside id="imb-sidebar" class="imb-sidebar" aria-label="{{ catalog.shared.feature_browser }}">
+        <div class="imb-panel-heading">
+          <div class="imb-panel-heading-row">
+            <div class="imb-panel-heading-copy">
+              <span id="imb-result-count" class="imb-panel-title"></span>
+              <span id="imb-render-count" class="imb-panel-caption"></span>
+            </div>
+            <span id="imb-active-filter-count" class="imb-filter-count" hidden></span>
+          </div>
+          <div class="imb-sort-shell">
+            <div class="imb-sort-heading">
+              <label id="imb-sort-label" class="imb-sort-label" for="imb-sort"></label>
+              <span id="imb-sort-status" class="imb-sort-status" aria-live="polite"></span>
+            </div>
+            <div class="imb-sort-controls">
+              <select id="imb-sort" class="imb-compact-select"></select>
+              <button id="imb-sort-direction" class="imb-icon-button" type="button"></button>
+            </div>
+          </div>
+        </div>
+        <section id="imb-linked-view" class="imb-linked-view" hidden>
+          <h2 id="imb-linked-view-title" class="imb-linked-view-title"></h2>
+          <svg id="imb-linked-chart" class="imb-linked-chart" viewBox="0 0 320 180" role="img"></svg>
+        </section>
+        <div id="imb-list" class="imb-list" role="listbox" aria-label="{{ catalog.shared.map_features }}"></div>
+        <button id="imb-load-more" class="imb-button imb-load-more" type="button"></button>
+      </aside>
+
+      <section class="imb-map-wrap" aria-label="{{ catalog.shared.interactive_map }}">
+        <div id="imb-map" class="imb-map"></div>
+        <section id="imb-legend" class="imb-atlas-legend" aria-label="{{ catalog.shared.legend }}">
+          <button id="imb-legend-toggle" class="imb-legend-toggle" type="button" aria-expanded="true">
+            <span id="imb-legend-title"></span>
+            <span aria-hidden="true">⌃</span>
+          </button>
+          <div id="imb-legend-items" class="imb-legend-items"></div>
+        </section>
+        <div id="imb-map-message" class="imb-map-message" role="alert"></div>
+        <div id="imb-map-attribution" class="imb-map-attribution"></div>
+      </section>
+
+      <aside id="imb-detail" class="imb-detail-panel" aria-label="{{ catalog.shared.selected_feature_details }}" hidden>
+        <div class="imb-detail-header">
+          <div>
+            <div id="imb-detail-kicker" class="imb-detail-kicker"></div>
+            <h2 id="imb-detail-title" class="imb-detail-title"></h2>
+          </div>
+          <button id="imb-detail-close" class="imb-icon-button" type="button" aria-label="{{ catalog.shared.close }}">×</button>
+        </div>
+        <div id="imb-detail-body" class="imb-detail-body"></div>
+      </aside>
+    </div>
+  </main>
+
+  <script id="imb-data" type="application/json">{{ payload_json | safe }}</script>
+  <script>{{ leaflet_js | safe }}</script>
+  <script>{{ basemap_js | safe }}</script>
+  <script>{{ shared_js | safe }}</script>
+  <script>
+  (function () {
+    "use strict";
+
+    InteractiveMapBuilder.onReady(function () {
+      var IMB = InteractiveMapBuilder;
+      var payload = IMB.parsePayload();
+      var spec = payload.spec || {};
+      var layers = Array.isArray(payload.layers) ? payload.layers : [];
+      if (!layers.length) {
+        throw new Error("The map-list template requires at least one prepared layer.");
+      }
+
+      var locale = IMB.text(spec.locale || document.documentElement.lang || "en-US");
+      var strings = payload.catalog.map_list;
+      function t(key) {
+        return strings[key] || key;
+      }
+
+      var requestedPrimary = IMB.text(spec.primary_layer);
+      var primary = layers[0];
+      var primaryIndex = 0;
+      layers.some(function (candidate, index) {
+        if (requestedPrimary && IMB.layerId(candidate, index) === requestedPrimary) {
+          primary = candidate;
+          primaryIndex = index;
+          return true;
+        }
+        return false;
+      });
+      var primarySpec = IMB.layerSpec(primary);
+      var primaryVisual = IMB.layerVisual(primary);
+      var records = IMB.normalizedRecords(primary);
+      var recordById = new Map(records.map(function (record) { return [record.id, record]; }));
+      var featureCollection = primary.feature_collection || { type: "FeatureCollection", features: [] };
+      var listConfig = spec.list && typeof spec.list === "object" ? spec.list : {};
+      var mapConfig = spec.map && typeof spec.map === "object" ? spec.map : {};
+      var searchBehavior = IMB.text(mapConfig.search_behavior || "filter").toLocaleLowerCase();
+      var batchSize = Math.max(20, Number(IMB.firstDefined(listConfig.batch_size, 200)));
+
+      var title = IMB.text(IMB.firstDefined(spec.title, IMB.layerTitle(primary, 0)));
+      var subtitle = IMB.text(IMB.firstDefined(spec.subtitle, ""));
+      document.title = title || "Interactive map";
+      document.getElementById("imb-title").textContent = title;
+      document.getElementById("imb-subtitle").textContent = subtitle;
+      document.getElementById("imb-eyebrow").textContent = t("eyebrow");
+      document.getElementById("imb-search-label").textContent = t("search");
+      document.getElementById("imb-sort-label").textContent = t("sort");
+      document.getElementById("imb-reset").textContent = t("reset");
+      document.getElementById("imb-load-more").textContent = t("loadMore");
+      document.getElementById("imb-legend-title").textContent = t("legend");
+      document.getElementById("imb-detail-kicker").textContent = t("details");
+      document.getElementById("imb-detail-close").setAttribute("aria-label", t("close"));
+      document.querySelector(".imb-command-bar").setAttribute("aria-label", t("filterBar"));
+      document.getElementById("imb-sidebar").setAttribute("aria-label", t("featureBrowser"));
+
+      var app = document.getElementById("imb-app");
+      var collapse = document.getElementById("imb-collapse");
+      var collapseLabel = document.getElementById("imb-collapse-label");
+      collapseLabel.textContent = t("collapse");
+      collapse.hidden = listConfig.collapsible === false;
+      var search = document.getElementById("imb-search");
+      search.placeholder = t("searchPlaceholder");
+      var sortDirection = document.getElementById("imb-sort-direction");
+      var sortStatus = document.getElementById("imb-sort-status");
+      var loadMore = document.getElementById("imb-load-more");
+      var listNode = document.getElementById("imb-list");
+      var resultCount = document.getElementById("imb-result-count");
+      var renderCount = document.getElementById("imb-render-count");
+      var summary = document.getElementById("imb-summary");
+      var filtersContainer = document.getElementById("imb-filters");
+      var activeFilterCount = document.getElementById("imb-active-filter-count");
+      var detail = document.getElementById("imb-detail");
+      var detailTitle = document.getElementById("imb-detail-title");
+      var detailBody = document.getElementById("imb-detail-body");
+
+      var legendEntries = IMB.categoryEntries(primarySpec);
+      if (!legendEntries.length) {
+        legendEntries = [{
+          value: IMB.layerId(primary, primaryIndex),
+          label: IMB.layerTitle(primary, primaryIndex),
+          color: IMB.colorFor(primarySpec, {}, primaryVisual, primaryVisual.geometry_family || "polygon")
+        }];
+      }
+      var legendItems = document.getElementById("imb-legend-items");
+      legendEntries.forEach(function (entry) {
+        var row = IMB.element("div", undefined, "imb-legend-item");
+        var swatch = IMB.element("span", undefined, "imb-swatch");
+        swatch.style.backgroundColor = entry.color || IMB.colorFor(primarySpec, {}, primaryVisual, primaryVisual.geometry_family || "polygon");
+        row.appendChild(swatch);
+        row.appendChild(IMB.element("span", entry.label));
+        legendItems.appendChild(row);
+      });
+      document.getElementById("imb-legend-toggle").addEventListener("click", function () {
+        var legend = document.getElementById("imb-legend");
+        var collapsed = legend.classList.toggle("is-collapsed");
+        this.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      });
+
+      var map = IMB.setupMap();
+      var basemapController = IMB.addBasemap(map, spec, payload.catalog.shared);
+      var basemapSelect = document.querySelector(".imb-map-tool-select");
+      if (basemapSelect) {
+        basemapSelect.setAttribute("aria-label", t("basemap"));
+      }
+      var fullscreenButton = document.querySelector(".imb-map-tool-button");
+      if (fullscreenButton) {
+        fullscreenButton.title = t("fullscreen");
+        fullscreenButton.setAttribute("aria-label", t("fullscreen"));
+      }
+      var allMapGroups = [];
+      var mapRuntimes = [];
+      layers.forEach(function (candidate, candidateIndex) {
+        if (candidate === primary) {
+          return;
+        }
+        var candidateSpec = IMB.layerSpec(candidate);
+        var candidateVisual = IMB.layerVisual(candidate);
+        var contextGroup = L.geoJSON(candidate.feature_collection || {
+          type: "FeatureCollection", features: []
+        }, {
+          style: function (feature) {
+            return IMB.geometryStyle(candidateSpec, feature, candidateVisual);
+          },
+          pointToLayer: function (feature, latlng) {
+            return L.circleMarker(
+              latlng,
+              IMB.geometryStyle(candidateSpec, feature, candidateVisual)
+            );
+          },
+          onEachFeature: function (feature, leafletLayer) {
+            IMB.attachFeatureContent(leafletLayer, feature, candidateSpec);
+          }
+        });
+        if (candidateSpec.visible !== false) {
+          contextGroup.addTo(map);
+          allMapGroups.push(contextGroup);
+          mapRuntimes.push({
+            group: contextGroup,
+            visual: candidateVisual,
+            order: candidateIndex
+          });
+        }
+      });
+
+      var featureRegistry = new Map();
+      var matchedIds = new Set(records.map(function (record) { return record.id; }));
+      var featureGroup = L.geoJSON(featureCollection, {
+        style: function (feature) {
+          return IMB.geometryStyle(primarySpec, feature, primaryVisual);
+        },
+        pointToLayer: function (feature, latlng) {
+          return L.circleMarker(
+            latlng,
+            IMB.geometryStyle(primarySpec, feature, primaryVisual)
+          );
+        },
+        onEachFeature: function (feature, leafletLayer) {
+          var identifier = IMB.featureId(
+            feature,
+            primarySpec,
+            "feature-" + (featureRegistry.size + 1)
+          );
+          var baseStyle = IMB.geometryStyle(primarySpec, feature, primaryVisual);
+          var entry = {
+            leaflet: leafletLayer,
+            baseStyle: baseStyle,
+            visible: true,
+            visual: primaryVisual
+          };
+          if (!featureRegistry.has(identifier)) {
+            featureRegistry.set(identifier, []);
+          }
+          featureRegistry.get(identifier).push(entry);
+          var tooltipFields = IMB.contentFields(primarySpec, "tooltip");
+          if (tooltipFields.length && leafletLayer.bindTooltip) {
+            leafletLayer.bindTooltip(
+              IMB.buildDetailsNode(
+                feature.properties || {},
+                tooltipFields,
+                "imb-tooltip"
+              ),
+              { sticky: true, direction: "top" }
+            );
+          }
+          leafletLayer.on("mouseover", function () {
+            IMB.link_by_id.emit("highlight", identifier, { source: "map" });
+          });
+          leafletLayer.on("mouseout", function () {
+            IMB.link_by_id.clear(identifier, { source: "map" });
+          });
+          leafletLayer.on("click", function () {
+            IMB.link_by_id.emit("select", identifier, { source: "map" });
+          });
+        }
+      }).addTo(map);
+      allMapGroups.push(featureGroup);
+      mapRuntimes.push({ group: featureGroup, visual: primaryVisual, order: primaryIndex });
+      IMB.orderGroups(mapRuntimes);
+      IMB.fitToGroups(map, allMapGroups);
+
+      var searchFields = IMB.fieldDefinitions(
+        primarySpec.search_fields,
+        [IMB.labelField(primarySpec)],
+        primarySpec
+      );
+      var cardFields = IMB.fieldDefinitions(
+        IMB.firstDefined(primarySpec.card_fields, listConfig.summary_fields),
+        [],
+        primarySpec
+      );
+      var detailFields = IMB.fieldDefinitions(
+        IMB.firstDefined(listConfig.detail_fields, primarySpec.popup_fields),
+        cardFields.map(function (definition) { return definition.field; }),
+        primarySpec
+      );
+      var categoryField = IMB.text(IMB.firstDefined(
+        listConfig.category_field,
+        IMB.categoryField(primarySpec),
+        ""
+      ));
+      var configuredNumericFilters = Array.isArray(listConfig.numeric_filters)
+        ? listConfig.numeric_filters.filter(function (item) {
+          return item && typeof item === "object" && item.field;
+        })
+        : [];
+      var configuredFilterFields = Array.from(new Set(
+        (primarySpec.filter_fields || [])
+          .concat(categoryField ? [categoryField] : [])
+          .concat(configuredNumericFilters.map(function (item) { return IMB.text(item.field); }))
+      ));
+      var filterFields = IMB.fieldDefinitions(
+        configuredFilterFields,
+        categoryField ? [categoryField] : [],
+        primarySpec
+      );
+      var sortFields = IMB.fieldDefinitions(
+        primarySpec.sort_fields,
+        [IMB.labelField(primarySpec)].concat(categoryField ? [categoryField] : []),
+        primarySpec
+      );
+
+      var sortSelect = document.getElementById("imb-sort");
+      sortFields.forEach(function (definition) {
+        var option = document.createElement("option");
+        option.value = definition.field;
+        option.textContent = definition.label;
+        sortSelect.appendChild(option);
+      });
+      if (listConfig.default_sort && Array.prototype.some.call(sortSelect.options, function (option) {
+        return option.value === listConfig.default_sort;
+      })) {
+        sortSelect.value = listConfig.default_sort;
+      }
+
+      function numericProfile(field) {
+        var raw = records.map(function (record) { return record.properties[field]; }).filter(function (value) {
+          return value !== null && value !== undefined && IMB.text(value).trim();
+        });
+        var numeric = raw.map(Number).filter(Number.isFinite);
+        var unique = Array.from(new Set(numeric));
+        var categoryThreshold = Math.min(8, Math.max(3, Math.floor(records.length * 0.1)));
+        if (!raw.length || numeric.length / raw.length < 0.9 || unique.length <= categoryThreshold) {
+          return null;
+        }
+        return {
+          min: Math.min.apply(null, numeric),
+          max: Math.max.apply(null, numeric),
+          step: unique.every(Number.isInteger) ? 1 : 0.1
+        };
+      }
+
+      var filterModels = [];
+      function addChipFilter(definition, values) {
+        var model = {
+          field: definition.field,
+          label: definition.label,
+          type: "chips",
+          values: values,
+          selected: new Set(values),
+          active: false
+        };
+        var group = IMB.element("div", undefined, "imb-chip-group");
+        group.setAttribute("aria-label", definition.label);
+        values.forEach(function (value) {
+          var button = IMB.element("button", undefined, "imb-chip is-active");
+          button.type = "button";
+          button.dataset.value = value;
+          button.setAttribute("aria-pressed", "true");
+          var entry = legendEntries.find(function (candidate) { return candidate.value === value; });
+          if (entry && entry.color) {
+            var dot = IMB.element("span", undefined, "imb-chip-dot");
+            dot.style.backgroundColor = entry.color;
+            button.appendChild(dot);
+          }
+          button.appendChild(IMB.element("span", entry ? entry.label : value));
+          button.addEventListener("click", function () {
+            if (model.selected.has(value)) {
+              model.selected.delete(value);
+              button.classList.remove("is-active");
+              button.setAttribute("aria-pressed", "false");
+            } else {
+              model.selected.add(value);
+              button.classList.add("is-active");
+              button.setAttribute("aria-pressed", "true");
+            }
+            model.active = model.selected.size !== model.values.length;
+            applyFilters();
+          });
+          group.appendChild(button);
+        });
+        model.node = group;
+        filtersContainer.appendChild(group);
+        filterModels.push(model);
+      }
+
+      function addSelectFilter(definition, values) {
+        var model = { field: definition.field, label: definition.label, type: "select", value: "", active: false };
+        var select = IMB.element("select", undefined, "imb-compact-select imb-filter-select");
+        select.setAttribute("aria-label", definition.label);
+        var allOption = document.createElement("option");
+        allOption.value = "";
+        allOption.textContent = definition.label + ": " + t("all");
+        select.appendChild(allOption);
+        values.forEach(function (value) {
+          var option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", function () {
+          model.value = select.value;
+          model.active = Boolean(model.value);
+          applyFilters();
+        });
+        model.node = select;
+        filtersContainer.appendChild(select);
+        filterModels.push(model);
+      }
+
+      var openRangeFilter = null;
+
+      function positionRangePanel(model) {
+        if (!model || model.panelNode.hidden) {
+          return;
+        }
+        var margin = 8;
+        var gap = 7;
+        var triggerRect = model.summaryNode.getBoundingClientRect();
+        var panelRect = model.panelNode.getBoundingClientRect();
+        var left = Math.max(
+          margin,
+          Math.min(triggerRect.left, window.innerWidth - panelRect.width - margin)
+        );
+        var top = triggerRect.bottom + gap;
+        if (
+          top + panelRect.height > window.innerHeight - margin &&
+          triggerRect.top - panelRect.height - gap >= margin
+        ) {
+          top = triggerRect.top - panelRect.height - gap;
+        }
+        top = Math.max(
+          margin,
+          Math.min(top, window.innerHeight - panelRect.height - margin)
+        );
+        model.panelNode.style.left = Math.round(left) + "px";
+        model.panelNode.style.top = Math.round(top) + "px";
+      }
+
+      function closeRangeFilter(model, restoreFocus) {
+        if (!model) {
+          return;
+        }
+        model.detailsNode.open = false;
+        model.summaryNode.setAttribute("aria-expanded", "false");
+        model.panelNode.hidden = true;
+        if (openRangeFilter === model) {
+          openRangeFilter = null;
+        }
+        if (restoreFocus) {
+          model.summaryNode.focus();
+        }
+      }
+
+      function openRangeFilterPanel(model) {
+        if (!model) {
+          return;
+        }
+        if (openRangeFilter && openRangeFilter !== model) {
+          closeRangeFilter(openRangeFilter, false);
+        }
+        openRangeFilter = model;
+        model.detailsNode.open = true;
+        model.summaryNode.setAttribute("aria-expanded", "true");
+        model.panelNode.hidden = false;
+        positionRangePanel(model);
+        window.requestAnimationFrame(function () {
+          positionRangePanel(model);
+          model.lowNode.focus();
+        });
+      }
+
+      function addRangeFilter(definition, profile) {
+        var model = {
+          field: definition.field,
+          label: definition.label,
+          type: "range",
+          minimum: profile.min,
+          maximum: profile.max,
+          low: profile.min,
+          high: profile.max,
+          active: false
+        };
+        var details = document.createElement("details");
+        details.className = "imb-range-filter";
+        var summaryNode = document.createElement("summary");
+        summaryNode.textContent = definition.label;
+        var controlId = "imb-range-" + String(filterModels.length);
+        summaryNode.id = controlId + "-summary";
+        summaryNode.setAttribute("aria-controls", controlId + "-panel");
+        summaryNode.setAttribute("aria-expanded", "false");
+        details.appendChild(summaryNode);
+        var inputs = IMB.element("div", undefined, "imb-range-inputs");
+        inputs.id = controlId + "-panel";
+        inputs.hidden = true;
+        inputs.setAttribute("role", "group");
+        inputs.setAttribute("aria-labelledby", summaryNode.id);
+        inputs.appendChild(IMB.element("div", definition.label, "imb-range-panel-title"));
+        var low = document.createElement("input");
+        var high = document.createElement("input");
+        var lowField = IMB.element("label", undefined, "imb-range-field");
+        var highField = IMB.element("label", undefined, "imb-range-field");
+        [low, high].forEach(function (input, index) {
+          input.type = "number";
+          input.className = "imb-range-number";
+          input.min = String(profile.min);
+          input.max = String(profile.max);
+          input.step = String(profile.step);
+          input.id = controlId + (index === 0 ? "-low" : "-high");
+        });
+        low.value = String(profile.min);
+        high.value = String(profile.max);
+        low.setAttribute("aria-label", definition.label + " " + t("from"));
+        high.setAttribute("aria-label", definition.label + " " + t("to"));
+        lowField.appendChild(IMB.element("span", t("from")));
+        lowField.appendChild(low);
+        highField.appendChild(IMB.element("span", t("to")));
+        highField.appendChild(high);
+        function update() {
+          var nextLow = Number(low.value);
+          var nextHigh = Number(high.value);
+          model.low = Number.isFinite(nextLow) ? nextLow : model.minimum;
+          model.high = Number.isFinite(nextHigh) ? nextHigh : model.maximum;
+          if (model.low > model.high) {
+            var swap = model.low;
+            model.low = model.high;
+            model.high = swap;
+          }
+          model.active = model.low > model.minimum || model.high < model.maximum;
+          summaryNode.textContent = model.active
+            ? definition.label + " · " + model.low + "–" + model.high
+            : definition.label;
+          applyFilters();
+        }
+        low.addEventListener("change", update);
+        high.addEventListener("change", update);
+        inputs.appendChild(lowField);
+        inputs.appendChild(highField);
+        model.lowNode = low;
+        model.highNode = high;
+        model.summaryNode = summaryNode;
+        model.detailsNode = details;
+        model.panelNode = inputs;
+        summaryNode.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (openRangeFilter === model) {
+            closeRangeFilter(model, false);
+          } else {
+            openRangeFilterPanel(model);
+          }
+        });
+        filtersContainer.appendChild(details);
+        document.body.appendChild(inputs);
+        filterModels.push(model);
+      }
+
+      filterFields.forEach(function (definition) {
+        var values = Array.from(new Set(records.map(function (record) {
+          return IMB.text(record.properties[definition.field]).trim();
+        }).filter(Boolean))).sort(function (left, right) {
+          return left.localeCompare(right, undefined, { numeric: true });
+        });
+        var configured = configuredNumericFilters.find(function (item) {
+          return IMB.text(item.field) === definition.field;
+        });
+        var inferredProfile = numericProfile(definition.field);
+        var profile = configured ? {
+          min: Number.isFinite(Number(configured.min))
+            ? Number(configured.min)
+            : (inferredProfile ? inferredProfile.min : null),
+          max: Number.isFinite(Number(configured.max))
+            ? Number(configured.max)
+            : (inferredProfile ? inferredProfile.max : null),
+          step: Number.isFinite(Number(configured.step)) && Number(configured.step) > 0
+            ? Number(configured.step)
+            : (inferredProfile ? inferredProfile.step : 1)
+        } : inferredProfile;
+        if (profile && (!Number.isFinite(profile.min) || !Number.isFinite(profile.max))) {
+          profile = null;
+        }
+        if (profile) {
+          addRangeFilter({
+            field: definition.field,
+            label: IMB.text(configured && configured.label || definition.label)
+          }, profile);
+        } else if (values.length > 0 && values.length <= 8) {
+          addChipFilter(definition, values);
+        } else if (values.length) {
+          addSelectFilter(definition, values);
+        }
+      });
+
+      var state = {
+        filtered: records.slice(),
+        rendered: 0,
+        ascending: true,
+        hoveredId: "",
+        selectedId: ""
+      };
+      var summaryMetrics = Array.isArray(listConfig.summary_metrics)
+        ? listConfig.summary_metrics
+        : [{ type: "count", label: t("features") }];
+
+      function searchableText(record) {
+        return searchFields.map(function (definition) {
+          return IMB.text(record.properties[definition.field]);
+        }).join(" ").toLocaleLowerCase();
+      }
+
+      function compareRecords(left, right) {
+        var field = sortSelect.value || IMB.labelField(primarySpec);
+        var leftValue = left.properties[field];
+        var rightValue = right.properties[field];
+        var leftNumber = Number(leftValue);
+        var rightNumber = Number(rightValue);
+        var leftMissing = leftValue === null || leftValue === undefined || !IMB.text(leftValue).trim();
+        var rightMissing = rightValue === null || rightValue === undefined || !IMB.text(rightValue).trim();
+        var result;
+        if (leftMissing || rightMissing) {
+          result = leftMissing === rightMissing ? 0 : (leftMissing ? 1 : -1);
+        } else if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
+          result = leftNumber - rightNumber;
+        } else {
+          result = IMB.text(leftValue).localeCompare(IMB.text(rightValue), locale, {
+            numeric: true, sensitivity: "base"
+          });
+        }
+        return state.ascending ? result : -result;
+      }
+
+      function passesFilters(record) {
+        return filterModels.every(function (model) {
+          if (!model.active) {
+            return true;
+          }
+          var raw = record.properties[model.field];
+          if (model.type === "chips") {
+            return model.selected.has(IMB.text(raw));
+          }
+          if (model.type === "select") {
+            return IMB.text(raw) === model.value;
+          }
+          var numeric = Number(raw);
+          return Number.isFinite(numeric) && numeric >= model.low && numeric <= model.high;
+        });
+      }
+
+      function restoreVisual(identifier) {
+        var entries = featureRegistry.get(identifier) || [];
+        var matched = matchedIds.has(identifier);
+        entries.forEach(function (entry) {
+          IMB.applyEntryState(
+            entry,
+            searchBehavior === "highlight" && !matched ? "dimmed" : "base"
+          );
+        });
+      }
+
+      function applyMapFilter() {
+        featureRegistry.forEach(function (entries, identifier) {
+          var matched = matchedIds.has(identifier);
+          entries.forEach(function (entry) {
+            if (searchBehavior === "filter") {
+              if (matched && !entry.visible) {
+                featureGroup.addLayer(entry.leaflet);
+                entry.visible = true;
+              } else if (!matched && entry.visible) {
+                featureGroup.removeLayer(entry.leaflet);
+                entry.visible = false;
+              }
+            } else {
+              if (!entry.visible) {
+                featureGroup.addLayer(entry.leaflet);
+                entry.visible = true;
+              }
+              restoreVisual(identifier);
+            }
+          });
+        });
+        IMB.qa.mapFeatureCount = featureGroup.getLayers().length;
+      }
+
+      function categoryAppearance(record) {
+        if (!categoryField) {
+          return null;
+        }
+        var value = IMB.text(record.properties[categoryField]);
+        var entry = legendEntries.find(function (candidate) { return candidate.value === value; });
+        return {
+          color: entry && entry.color ? entry.color : IMB.colorFor(primarySpec, record.properties, primaryVisual, primaryVisual.geometry_family || "polygon"),
+          label: entry ? entry.label : IMB.displayValue(value)
+        };
+      }
+
+      function categoryBadge(record, activeSortField) {
+        var appearance = categoryAppearance(record);
+        if (!appearance) {
+          return null;
+        }
+        var badge = IMB.element("span", undefined, "imb-card-badge");
+        var dot = IMB.element("span", undefined, "imb-card-badge-dot");
+        dot.style.backgroundColor = appearance.color;
+        badge.appendChild(dot);
+        badge.appendChild(IMB.element("span", appearance.label));
+        if (activeSortField === categoryField) {
+          badge.classList.add("is-sort-active");
+        }
+        return badge;
+      }
+
+      function currentSortDefinition() {
+        var field = sortSelect.value || IMB.labelField(primarySpec);
+        return sortFields.find(function (definition) {
+          return definition.field === field;
+        }) || null;
+      }
+
+      function createCard(record) {
+        var card = IMB.element("button", undefined, "imb-list-card");
+        card.type = "button";
+        card.setAttribute("role", "option");
+        card.setAttribute("aria-selected", record.id === state.selectedId ? "true" : "false");
+        card.dataset.featureId = record.id;
+        var sortDefinition = currentSortDefinition();
+        var sortField = sortDefinition ? sortDefinition.field : "";
+        var labelField = IMB.labelField(primarySpec);
+        var titleText = IMB.text(IMB.firstDefined(record.properties.__label, record.id));
+        var appearance = categoryAppearance(record);
+        if (appearance && appearance.color) {
+          card.classList.add("has-category-color");
+          card.style.setProperty("--imb-card-category-color", appearance.color);
+          card.setAttribute("aria-label", titleText + " · " + appearance.label);
+        } else {
+          card.setAttribute("aria-label", titleText);
+        }
+        var titleNode = IMB.element(
+          "span",
+          titleText,
+          "imb-card-title"
+        );
+        if (sortField === labelField) {
+          titleNode.classList.add("is-sort-active");
+        }
+        card.appendChild(titleNode);
+
+        var visibleCardFields = cardFields.filter(function (definition) {
+          return definition.field !== categoryField && definition.field !== labelField;
+        });
+        if (
+          sortDefinition &&
+          sortField !== categoryField &&
+          sortField !== labelField &&
+          !visibleCardFields.some(function (definition) {
+            return definition.field === sortField;
+          })
+        ) {
+          visibleCardFields.push(sortDefinition);
+        }
+        if (visibleCardFields.length) {
+          var meta = IMB.element("span", undefined, "imb-card-meta");
+          visibleCardFields.forEach(function (definition) {
+            var item = IMB.element("span", undefined, "imb-card-meta-item");
+            item.appendChild(IMB.element("span", definition.label, "imb-card-meta-key"));
+            var valueNode = IMB.element(
+              "span",
+              IMB.displayValue(record.properties[definition.field]),
+              "imb-card-meta-value"
+            );
+            if (definition.field === sortField) {
+              valueNode.classList.add("is-sort-active");
+            }
+            item.appendChild(valueNode);
+            meta.appendChild(item);
+          });
+          card.appendChild(meta);
+        }
+        return card;
+      }
+
+      function openDetail(record) {
+        detailTitle.textContent = IMB.text(IMB.firstDefined(record.properties.__label, record.id));
+        detailBody.replaceChildren();
+        var badge = categoryBadge(record);
+        if (badge) {
+          detailBody.appendChild(badge);
+        }
+        var grid = IMB.element("dl", undefined, "imb-detail-grid");
+        detailFields.forEach(function (definition) {
+          var term = IMB.element("dt", definition.label);
+          var value = IMB.element("dd", IMB.displayValue(record.properties[definition.field]));
+          grid.appendChild(term);
+          grid.appendChild(value);
+        });
+        detailBody.appendChild(grid);
+        detail.hidden = false;
+        app.classList.add("is-detail-open");
+        IMB.qa.detailOpen = true;
+      }
+
+      function closeDetail() {
+        detail.hidden = true;
+        app.classList.remove("is-detail-open");
+        IMB.qa.detailOpen = false;
+        window.setTimeout(function () { map.invalidateSize(); }, 180);
+      }
+
+      function updateCounts() {
+        resultCount.textContent = new Intl.NumberFormat(locale).format(state.filtered.length) + " " + t("results");
+        renderCount.textContent = t("shown") + " " + new Intl.NumberFormat(locale).format(state.rendered);
+        loadMore.hidden = state.rendered >= state.filtered.length;
+        var count = filterModels.filter(function (model) { return model.active; }).length +
+          (search.value.trim() ? 1 : 0);
+        activeFilterCount.hidden = count === 0;
+        activeFilterCount.textContent = count + " " + t("filters");
+        IMB.qa.visibleRecordCount = state.filtered.length;
+        IMB.qa.renderedListCount = state.rendered;
+        IMB.qa.activeFilterCount = count;
+      }
+
+      function metricValue(metric, sourceRecords) {
+        var type = IMB.text(IMB.firstDefined(metric.type, "count"));
+        if (type === "count") {
+          return sourceRecords.length;
+        }
+        if (type === "category_count") {
+          return sourceRecords.filter(function (record) {
+            return IMB.text(record.properties[metric.field]) === IMB.text(metric.value);
+          }).length;
+        }
+        var values = sourceRecords.map(function (record) {
+          var raw = record.properties[metric.field];
+          if (raw === null || raw === undefined || !IMB.text(raw).trim()) {
+            return null;
+          }
+          return Number(raw);
+        }).filter(function (value) {
+          return value !== null && Number.isFinite(value);
+        }).sort(function (left, right) { return left - right; });
+        if (!values.length) {
+          return null;
+        }
+        if (type === "sum") {
+          return values.reduce(function (total, value) { return total + value; }, 0);
+        }
+        if (type === "mean") {
+          return values.reduce(function (total, value) { return total + value; }, 0) / values.length;
+        }
+        if (type === "median") {
+          var midpoint = Math.floor(values.length / 2);
+          return values.length % 2 ? values[midpoint] : (values[midpoint - 1] + values[midpoint]) / 2;
+        }
+        return null;
+      }
+
+      function formatMetric(value, metric) {
+        if (value === null) {
+          return "—";
+        }
+        var decimals = Number.isInteger(metric.decimals)
+          ? metric.decimals
+          : (Number.isInteger(value) ? 0 : 1);
+        var options = { maximumFractionDigits: decimals };
+        if (metric.format === "percent") {
+          options = { style: "percent", maximumFractionDigits: decimals };
+        } else if (metric.format === "compact" || Math.abs(value) >= 1000000) {
+          options.notation = "compact";
+          options.maximumFractionDigits = decimals;
+        }
+        return new Intl.NumberFormat(locale, options).format(value)
+          + (metric.unit ? " " + metric.unit : "");
+      }
+
+      function updateSummary() {
+        var sourceRecords = listConfig.summary_update_with_filter === false ? records : state.filtered;
+        summary.replaceChildren();
+        summaryMetrics.slice(0, 4).forEach(function (metric) {
+          if (!metric || typeof metric !== "object") {
+            return;
+          }
+          var card = IMB.element("div", undefined, "imb-kpi");
+          card.appendChild(IMB.element("strong", formatMetric(metricValue(metric, sourceRecords), metric)));
+          card.appendChild(IMB.element(
+            "span",
+            IMB.text(IMB.firstDefined(metric.label, metric.field, metric.type, "Metric"))
+          ));
+          summary.appendChild(card);
+        });
+      }
+
+      function renderNextBatch() {
+        var end = Math.min(state.filtered.length, state.rendered + batchSize);
+        var fragment = document.createDocumentFragment();
+        for (var index = state.rendered; index < end; index += 1) {
+          fragment.appendChild(createCard(state.filtered[index]));
+        }
+        listNode.appendChild(fragment);
+        state.rendered = end;
+        IMB.bindLinkedElements(listNode);
+        if (!state.filtered.length && !listNode.firstChild) {
+          listNode.appendChild(IMB.element("p", t("empty"), "imb-empty"));
+        }
+        updateCounts();
+      }
+
+      function applyFilters() {
+        var query = search.value.trim().toLocaleLowerCase();
+        state.filtered = records.filter(function (record) {
+          if (query && searchableText(record).indexOf(query) === -1) {
+            return false;
+          }
+          return passesFilters(record);
+        }).sort(compareRecords);
+        matchedIds = new Set(state.filtered.map(function (record) { return record.id; }));
+        state.rendered = 0;
+        listNode.replaceChildren();
+        renderNextBatch();
+        applyMapFilter();
+        updateSummary();
+        if (state.selectedId && !matchedIds.has(state.selectedId)) {
+          state.selectedId = "";
+          closeDetail();
+        }
+      }
+
+      function ensureRendered(identifier) {
+        var targetIndex = state.filtered.findIndex(function (record) { return record.id === identifier; });
+        while (targetIndex >= state.rendered && state.rendered < state.filtered.length) {
+          renderNextBatch();
+        }
+        return Array.prototype.find.call(listNode.querySelectorAll("[data-feature-id]"), function (node) {
+          return node.dataset.featureId === identifier;
+        });
+      }
+
+      function selectFeature(identifier, source) {
+        if (state.selectedId && state.selectedId !== identifier) {
+          restoreVisual(state.selectedId);
+          IMB.applyLinkedDomState(state.selectedId, false, false);
+          Array.prototype.forEach.call(listNode.querySelectorAll("[aria-selected='true']"), function (node) {
+            node.setAttribute("aria-selected", "false");
+          });
+        }
+        var record = recordById.get(identifier);
+        if (!record) {
+          return false;
+        }
+        state.selectedId = identifier;
+        IMB.qa.selectedId = identifier;
+        IMB.markFeature(featureRegistry, identifier, "selected");
+        IMB.applyLinkedDomState(identifier, true, true);
+        openDetail(record);
+        var card = ensureRendered(identifier);
+        if (card) {
+          card.setAttribute("aria-selected", "true");
+          if (source !== "dom" && source !== "keyboard") {
+            card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        }
+        var mapEntries = featureRegistry.get(identifier) || [];
+        if (mapEntries.length && source !== "map") {
+          var leafletLayer = mapEntries[0].leaflet;
+          if (leafletLayer.getBounds && leafletLayer.getBounds().isValid()) {
+            map.fitBounds(leafletLayer.getBounds(), { padding: [70, 70], maxZoom: 17 });
+          } else if (leafletLayer.getLatLng) {
+            map.panTo(leafletLayer.getLatLng());
+          }
+        }
+        window.setTimeout(function () { map.invalidateSize(); }, 180);
+        return true;
+      }
+
+      function resetFilters() {
+        search.value = "";
+        filterModels.forEach(function (model) {
+          model.active = false;
+          if (model.type === "chips") {
+            model.selected = new Set(model.values);
+            if (model.node) {
+              Array.prototype.forEach.call(model.node.querySelectorAll(".imb-chip"), function (button) {
+                button.classList.add("is-active");
+                button.setAttribute("aria-pressed", "true");
+              });
+            }
+          } else if (model.type === "select") {
+            model.value = "";
+            model.node.value = "";
+          } else {
+            model.low = model.minimum;
+            model.high = model.maximum;
+            model.lowNode.value = String(model.minimum);
+            model.highNode.value = String(model.maximum);
+            model.summaryNode.textContent = model.label;
+          }
+        });
+        applyFilters();
+      }
+
+      function renderLinkedView() {
+        var linked = spec.linked_view;
+        if (!linked || typeof linked !== "object" || IMB.text(linked.layer) !== IMB.layerId(primary, primaryIndex)) {
+          return;
+        }
+        var xField = IMB.text(linked.x_field);
+        var yField = IMB.text(linked.y_field);
+        var points = records.map(function (record) {
+          return { record: record, x: Number(record.properties[xField]), y: Number(record.properties[yField]) };
+        }).filter(function (point) { return Number.isFinite(point.x) && Number.isFinite(point.y); });
+        if (!points.length) {
+          return;
+        }
+        var panel = document.getElementById("imb-linked-view");
+        var svg = document.getElementById("imb-linked-chart");
+        var namespace = "http://www.w3.org/2000/svg";
+        var titleNode = document.getElementById("imb-linked-view-title");
+        titleNode.textContent = IMB.text(IMB.firstDefined(linked.title, xField + " × " + yField));
+        var xValues = points.map(function (point) { return point.x; });
+        var yValues = points.map(function (point) { return point.y; });
+        var minX = Math.min.apply(null, xValues), maxX = Math.max.apply(null, xValues);
+        var minY = Math.min.apply(null, yValues), maxY = Math.max.apply(null, yValues);
+        if (minX === maxX) { minX -= 0.5; maxX += 0.5; }
+        if (minY === maxY) { minY -= 0.5; maxY += 0.5; }
+        function node(name, attributes, className) {
+          var item = document.createElementNS(namespace, name);
+          Object.keys(attributes || {}).forEach(function (key) { item.setAttribute(key, attributes[key]); });
+          if (className) { item.setAttribute("class", className); }
+          return item;
+        }
+        var left = 30, right = 306, top = 12, bottom = 151;
+        svg.appendChild(node("line", { x1: left, y1: bottom, x2: right, y2: bottom }, "imb-linked-axis"));
+        svg.appendChild(node("line", { x1: left, y1: top, x2: left, y2: bottom }, "imb-linked-axis"));
+        points.forEach(function (point) {
+          var circle = node("circle", {
+            cx: left + ((point.x - minX) / (maxX - minX)) * (right - left),
+            cy: bottom - ((point.y - minY) / (maxY - minY)) * (bottom - top),
+            r: 5,
+            fill: IMB.colorFor(primarySpec, point.record.properties, primaryVisual, "point"),
+            tabindex: 0,
+            role: "button"
+          }, "imb-linked-point");
+          circle.dataset.featureId = point.record.id;
+          svg.appendChild(circle);
+        });
+        panel.hidden = false;
+        IMB.bindLinkedElements(svg);
+      }
+
+      IMB.link_by_id.on("highlight", function (event) {
+        if (state.hoveredId && state.hoveredId !== state.selectedId && state.hoveredId !== event.id) {
+          restoreVisual(state.hoveredId);
+          IMB.applyLinkedDomState(state.hoveredId, false, false);
+        }
+        state.hoveredId = event.id;
+        IMB.markFeature(featureRegistry, event.id, "hover");
+        IMB.applyLinkedDomState(event.id, true, false);
+      });
+      IMB.link_by_id.on("clear", function (event) {
+        if (event.id !== state.selectedId) {
+          restoreVisual(event.id);
+          IMB.applyLinkedDomState(event.id, false, false);
+        }
+        if (state.hoveredId === event.id) {
+          state.hoveredId = "";
+        }
+      });
+      IMB.link_by_id.on("select", function (event) { selectFeature(event.id, event.source); });
+
+      search.addEventListener("input", applyFilters);
+      document.addEventListener("click", function (event) {
+        if (
+          openRangeFilter &&
+          !openRangeFilter.detailsNode.contains(event.target) &&
+          !openRangeFilter.panelNode.contains(event.target)
+        ) {
+          closeRangeFilter(openRangeFilter, false);
+        }
+      });
+      window.addEventListener("resize", function () {
+        positionRangePanel(openRangeFilter);
+      });
+      window.addEventListener("scroll", function () {
+        positionRangePanel(openRangeFilter);
+      }, true);
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "/" && document.activeElement !== search) {
+          event.preventDefault();
+          search.focus();
+        }
+        if (event.key === "Escape") {
+          if (openRangeFilter) {
+            event.preventDefault();
+            closeRangeFilter(openRangeFilter, true);
+          } else if (!detail.hidden) {
+            closeDetail();
+          }
+        }
+      });
+      function updateSortUi() {
+        var definition = currentSortDefinition();
+        var direction = state.ascending ? t("ascending") : t("descending");
+        sortStatus.textContent = definition
+          ? t("sortedBy") + definition.label + " · " + direction
+          : direction;
+        sortDirection.textContent = state.ascending ? "↑" : "↓";
+        sortDirection.setAttribute("aria-label", direction);
+        sortDirection.title = direction;
+      }
+
+      sortSelect.addEventListener("change", function () {
+        updateSortUi();
+        applyFilters();
+      });
+      sortDirection.addEventListener("click", function () {
+        state.ascending = !state.ascending;
+        updateSortUi();
+        applyFilters();
+      });
+      updateSortUi();
+      loadMore.addEventListener("click", renderNextBatch);
+      document.getElementById("imb-reset").addEventListener("click", resetFilters);
+      document.getElementById("imb-detail-close").addEventListener("click", closeDetail);
+      collapse.addEventListener("click", function () {
+        var collapsed = app.classList.toggle("is-sidebar-collapsed");
+        collapse.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        collapseLabel.textContent = collapsed ? t("expand") : t("collapse");
+        window.setTimeout(function () { map.invalidateSize(); }, 220);
+      });
+
+      search.value = IMB.text(listConfig.initial_search || "");
+      renderLinkedView();
+      applyFilters();
+      IMB.qa.actions.setSearch = function (value) {
+        search.value = IMB.text(value);
+        applyFilters();
+      };
+      IMB.qa.actions.toggleSidebar = function () { collapse.click(); };
+      IMB.qa.actions.selectFeature = function (identifier) {
+        return selectFeature(IMB.text(identifier), "qa");
+      };
+      IMB.qa.actions.hoverFeature = function (identifier) {
+        var entries = featureRegistry.get(IMB.text(identifier)) || [];
+        if (!entries.length) {
+          return false;
+        }
+        var leafletLayer = entries[0].leaflet;
+        var tooltipAnchor = leafletLayer.getCenter
+          ? leafletLayer.getCenter()
+          : leafletLayer.getBounds && leafletLayer.getBounds().isValid()
+            ? leafletLayer.getBounds().getCenter()
+            : leafletLayer.getLatLng
+              ? leafletLayer.getLatLng()
+              : undefined;
+        leafletLayer.openTooltip(tooltipAnchor);
+        IMB.link_by_id.emit("highlight", IMB.text(identifier), { source: "qa" });
+        return true;
+      };
+      IMB.qa.actions.clearHover = function (identifier) {
+        var entries = featureRegistry.get(IMB.text(identifier)) || [];
+        if (!entries.length) {
+          return false;
+        }
+        entries[0].leaflet.closeTooltip();
+        IMB.link_by_id.clear(IMB.text(identifier), { source: "qa" });
+        return true;
+      };
+      IMB.qa.actions.resetFilters = resetFilters;
+      IMB.qa.actions.closeDetail = closeDetail;
+      IMB.qa.actions.setRange = function (field, low, high) {
+        var model = filterModels.find(function (candidate) {
+          return candidate.field === IMB.text(field) && candidate.type === "range";
+        });
+        if (!model) { return false; }
+        model.lowNode.value = String(low);
+        model.highNode.value = String(high);
+        model.low = Number(low);
+        model.high = Number(high);
+        model.active = true;
+        model.summaryNode.textContent = model.label + " · " + model.low + "–" + model.high;
+        applyFilters();
+        return true;
+      };
+      IMB.qa.actions.toggleCategory = function (field, value) {
+        var model = filterModels.find(function (candidate) {
+          return candidate.field === IMB.text(field) && candidate.type === "chips";
+        });
+        if (!model || model.values.indexOf(IMB.text(value)) < 0) { return false; }
+        var button = model.node && Array.prototype.find.call(model.node.querySelectorAll(".imb-chip"), function (candidate) {
+          return candidate.dataset.value === IMB.text(value);
+        });
+        if (button) { button.click(); return true; }
+        return false;
+      };
+      IMB.attachViewState(map, {
+        template: "map-list", basemap: basemapController,
+        state: state, search: search, sortSelect: sortSelect,
+        filterModels: filterModels, recordById: recordById,
+        clearSelection: function () {
+          var previousId = state.selectedId;
+          state.selectedId = "";
+          state.hoveredId = "";
+          IMB.qa.selectedId = "";
+          restoreVisual(previousId);
+          closeDetail();
+        },
+        closeDetail: closeDetail,
+        select: function (identifier) { return selectFeature(identifier, "map"); },
+        refresh: function () { updateSortUi(); applyFilters(); }
+      });
+      IMB.finish("map-list", {
+        recordCount: records.length,
+        visibleRecordCount: state.filtered.length,
+        renderedListCount: state.rendered,
+        mapFeatureCount: featureGroup.getLayers().length,
+        detailOpen: false,
+        activeFilterCount: 0,
+        rangeFilterCount: filterModels.filter(function (model) { return model.type === "range"; }).length,
+        visualSystem: primaryVisual.system || "atlas-studio-light",
+        visualPlans: layers.reduce(function (plans, layer, index) {
+          plans[IMB.layerId(layer, index)] = IMB.layerVisual(layer);
+          return plans;
+        }, {}),
+        layerCounts: layers.reduce(function (counts, layer, index) {
+          var featureCount = layer.feature_collection && Array.isArray(layer.feature_collection.features)
+            ? layer.feature_collection.features.length : 0;
+          counts[IMB.layerId(layer, index)] = Number(layer.count || featureCount);
+          return counts;
+        }, {})
+      });
+    });
+  }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "lingxi-meta",
+  "description": "元技能：技能创建/自我改进/主动 Agent/提示词回流/记忆底座/知识库/图表与检索",
+  "version": "2.0.0",
+  "author": {
+    "name": "lingxi-user"
+  }
+}

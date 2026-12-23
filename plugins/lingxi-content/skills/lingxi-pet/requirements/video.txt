@@ -1,0 +1,4 @@
+requests>=2.32.3,<3
+# 不使用 GUI；勿与 opencv-python 同时安装（两者共享 cv2）。
+opencv-python-headless>=5.0.0,<6
+imageio-ffmpeg>=0.6,<0.7

@@ -1,0 +1,18 @@
+{
+  "name": "lingxi-skills",
+  "owner": {
+    "name": "mgsnjtgzx",
+    "email": "mgsnjtgzx@users.noreply.github.com"
+  },
+  "metadata": {
+    "description": "WPS Lingxi agent skill collection: Office documents, content creation, dev automation, domain skills (GIS/agriculture/bidding), Hackintosh, and meta skills"
+  },
+  "plugins": [
+    {"name": "lingxi-office", "source": "./plugins/lingxi-office", "description": "Office 文档处理：Word/Excel/PPT/PDF/WPS 云文档/协作/在线文档/本地 Office 引擎/PDF 解析", "version": "2.0.0", "category": "productivity"},
+    {"name": "lingxi-content", "source": "./plugins/lingxi-content", "description": "内容创作与研究：论文写作/深度调研/视频制作/可视化设计/桌宠生成", "version": "2.0.0", "category": "productivity"},
+    {"name": "lingxi-devops", "source": "./plugins/lingxi-devops", "description": "开发与自动化：浏览器/Web 构建/图像编辑/语音转写/现代 Web 指南/长任务规划/GitHub CLI", "version": "2.0.0", "category": "development"},
+    {"name": "lingxi-domain", "source": "./plugins/lingxi-domain", "description": "领域专用：GIS 与遥感/交互地图/农业环保审计/政务合规/招投标/股票分析", "version": "2.0.0", "category": "domain"},
+    {"name": "lingxi-hackintosh", "source": "./plugins/lingxi-hackintosh", "description": "黑苹果：OpenCore 全栈配置与 EFI 审计", "version": "2.0.0", "category": "domain"},
+    {"name": "lingxi-meta", "source": "./plugins/lingxi-meta", "description": "元技能：技能创建/自我改进/主动 Agent/提示词回流/记忆底座/知识库/图表与检索", "version": "2.0.0", "category": "productivity"}
+  ]
+}

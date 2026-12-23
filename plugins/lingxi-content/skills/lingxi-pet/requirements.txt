@@ -1,0 +1,4 @@
+# 完整主流程（Python 3.11+）。日常任务优先 bootstrap.py --profile 按需安装。
+-r requirements/image.txt
+-r requirements/video.txt
+# 旧视频读取接口与智能抠图均按需安装，不包含在主流程中。

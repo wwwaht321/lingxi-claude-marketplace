@@ -1,0 +1,8 @@
+{
+  "name": "lingxi-domain",
+  "description": "领域专用：GIS 与遥感/交互地图/农业环保审计/政务合规/招投标/股票分析",
+  "version": "2.0.0",
+  "author": {
+    "name": "lingxi-user"
+  }
+}

@@ -1,0 +1,2 @@
+# 仅直接用 chroma_key_to_gif.py 读取视频的兼容路径需要。
+moviepy>=2.1.2,<3

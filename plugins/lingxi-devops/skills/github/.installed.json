@@ -1,0 +1,12 @@
+{
+  "skill_name": "github",
+  "installed_at": "2026-12-23T03:12:57.706Z",
+  "id": "21240280363565057",
+  "source": "market",
+  "version": "1.0.1",
+  "package_ks3_key": "",
+  "package_sha256": "6bdc0bb1e59893d9fedb4965ee0aa3708ee25a57f33ab9ea1d4283e55309b067",
+  "download_url": "https://honeycomb.ks3-cn-beijing.ksyun.com/skills/github/github_1.0.1.zip?Expires=1797999177&AWSAccessKeyId=AKLTTCA9OWRRKDLFHD7uCdw&Signature=gz4fPwwTSksdKkfjcGqhM3EAAn0%3D",
+  "display_name": "github",
+  "icon_url": "https://honeycomb.ks3-cn-beijing.ksyun.com/skills/github/icons/1779888626987_6e6b65.png"
+}

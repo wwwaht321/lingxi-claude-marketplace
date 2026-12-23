@@ -1,0 +1,364 @@
+{
+  "locale": "en-US",
+  "input_aliases": {
+    "longitude": [
+      "longitude",
+      "longitude_wgs84",
+      "lon",
+      "lng",
+      "x"
+    ],
+    "latitude": [
+      "latitude",
+      "latitude_wgs84",
+      "lat",
+      "y"
+    ],
+    "wkt": [
+      "wkt",
+      "geometry",
+      "geom"
+    ],
+    "id_tokens": [
+      "id",
+      "code"
+    ],
+    "label_tokens": [
+      "name",
+      "title"
+    ],
+    "category_tokens": [
+      "status",
+      "type",
+      "class",
+      "kind",
+      "category",
+      "district",
+      "borough",
+      "region"
+    ],
+    "search_tokens": [
+      "name",
+      "title",
+      "address",
+      "code",
+      "id"
+    ]
+  },
+  "shared": {
+    "basemap": "Basemap",
+    "fullscreen": "Fullscreen map",
+    "map_filters": "Map filters",
+    "feature_browser": "Feature browser",
+    "map_features": "Map features",
+    "interactive_map": "Interactive map",
+    "legend": "Legend",
+    "selected_feature_details": "Selected feature details",
+    "close": "Close",
+    "search_map_layers": "Search map layers",
+    "search_results": "Search results",
+    "interactive_multilayer_map": "Interactive multilayer map",
+    "layer_control": "Layer control",
+    "no_basemap": "No basemap",
+    "basemap_unavailable": "The online basemap is unavailable. Showing a plain background; map data and controls remain usable. Choose another configured basemap to retry.",
+    "basemap_error_key": "CARTO requires an authorized API key. This anonymous source was not requested. Migrate old presets or configure your provider.",
+    "basemap_error_local": "OSM public tiles are disabled for local HTML. Migrate old presets to OpenFreeMap or use a policy-compliant hosted deployment.",
+    "basemap_error_renderer": "The vector basemap renderer could not start. Check WebGL support or select an authorized raster basemap; your map data remain usable.",
+    "basemap_error_webgl": "The WebGL context was lost. Your map data remain usable; select a basemap to retry.",
+    "basemap_error_timeout": "The basemap did not finish loading within 20 seconds. Check the network and select a basemap to retry.",
+    "basemap_positron": "Light analysis · OpenFreeMap",
+    "basemap_liberty": "Street context · OpenFreeMap"
+  },
+  "saved_views": {
+    "region": "Saved views",
+    "overview": "Overview",
+    "save": "+ Save view",
+    "manage": "Manage saved views",
+    "close": "Close",
+    "defaultName": "View",
+    "empty": "No saved views yet.",
+    "rename": "Rename",
+    "remove": "Delete",
+    "renamePrompt": "Rename view",
+    "deleteConfirm": "Delete “{name}”?",
+    "goTo": "Go to {name}",
+    "limit": "You can save up to 8 views.",
+    "saveHint": "Save the current map center and zoom.",
+    "invalidName": "Use a unique, non-empty view name.",
+    "savePrompt": "Save current view as"
+  },
+  "map_list": {
+    "eyebrow": "ATLAS DATA EXPLORER",
+    "collapse": "Collapse list",
+    "expand": "Expand list",
+    "search": "Search",
+    "searchPlaceholder": "Search names, addresses, or attributes…",
+    "sort": "List order",
+    "sortedBy": "Current: ",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "loadMore": "Load more",
+    "results": "results",
+    "shown": "Shown",
+    "empty": "No records match the current filters",
+    "reset": "Reset",
+    "legend": "Legend",
+    "details": "Feature details",
+    "all": "All",
+    "filters": "active filters",
+    "from": "Min",
+    "to": "Max",
+    "missing": "Not provided",
+    "close": "Close details",
+    "features": "Features",
+    "basemap": "Basemap",
+    "fullscreen": "Fullscreen map",
+    "filterBar": "Map filters",
+    "featureBrowser": "Map features"
+  },
+  "multilayer": {
+    "layers": "Layers",
+    "legend": "Legend",
+    "collapse": "Collapse search",
+    "expand": "Expand search",
+    "search_layer": "Browse map",
+    "search": "Search field",
+    "search_placeholder": "Enter a keyword",
+    "search_prefix": "Search ",
+    "search_results_suffix": " search results",
+    "field_separator": ", ",
+    "empty": "No features match the current search",
+    "limited": "Showing first",
+    "visible_layers": "Visible layers",
+    "features": "Features",
+    "collapse_legend": "Collapse legend",
+    "expand_legend": "Expand legend",
+    "overview": "Overview",
+    "choose_layer": "Choose a layer to search",
+    "layer_placeholder": "Layer",
+    "overview_hint": "Choose a layer to search and highlight its features."
+  },
+  "style": {
+    "missing_label": "Missing"
+  },
+  "static": {
+    "source_prefix": "Source: ",
+    "source_missing": "not specified",
+    "scale_approximate": "Scale is approximate"
+  },
+  "usage_guide": {
+    "basemap_separator": ", ",
+    "title": "{title}: Usage guide",
+    "open_heading": "Open the interactive map",
+    "open_html": "Double-click `{html_name}` and open it in a modern browser.",
+    "embedded": "The page logic, Leaflet runtime, styles, and business geometry are embedded in one HTML file.",
+    "online_basemap": "Online basemaps ({basemaps}) load when a network is available; business geometry, search, filters, and layer controls continue to work offline.",
+    "offline": "The current configuration does not require an online basemap.",
+    "figures_heading": "Static figures",
+    "figure_item": "`{name}`: {description}.",
+    "figure_default": "Static map",
+    "figure_descriptions": {
+      "map_slide_16x9.png": "1920×1080 presentation figure",
+      "map_paper.png": "high-resolution paper PNG",
+      "map_paper.svg": "vector paper SVG",
+      "map_paper.pdf": "vector paper PDF"
+    },
+    "verification_heading": "Rebuild and verify",
+    "portable": "`map_spec.json` and `data/` form a portable rebuild bundle.",
+    "record_only": "`map_spec.json` is a build record; source paths remain relative to the original specification directory, so an independent rebuild is not guaranteed.",
+    "inspection": "`inspection.json` records input layers, field candidates, CRS, and the template recommendation.",
+    "report": "`build_report.json` records feature counts, geometry repairs, generated IDs, warnings, and output hashes.",
+    "verify": "Run `interactive-map-builder verify --dist <this-directory>` to verify the deliverable."
+  },
+  "demo": {
+    "display_suffix": "en",
+    "map_list": {
+      "title": "Lower Manhattan Parcels and Land Use",
+      "subtitle": "Financial District—Civic Center · {feature_count} real tax lots · NYC Open Data",
+      "layer_name": "Tax lots",
+      "field_labels": {
+        "name": "Address",
+        "address": "Address",
+        "category": "Land-use group",
+        "land_use": "Detailed land use",
+        "zoning": "Primary zoning",
+        "lot_area_sqft": "Lot area (sq ft)",
+        "building_area_sqft": "Building area (sq ft)",
+        "built_far": "Built FAR",
+        "floors": "Floors",
+        "year_built": "Year built",
+        "bbl": "BBL"
+      },
+      "category_labels": {
+        "residential": "Residential",
+        "mixed_commercial": "Mixed and commercial",
+        "civic_other": "Civic and other"
+      },
+      "land_use_labels": {
+        "one_two_family_residential": "One- and two-family residential",
+        "walk_up_multifamily": "Walk-up multifamily residential",
+        "elevator_multifamily": "Elevator multifamily residential",
+        "mixed_residential_commercial": "Mixed residential and commercial",
+        "commercial_office": "Commercial and office",
+        "industrial_manufacturing": "Industrial and manufacturing",
+        "transportation_utilities": "Transportation and utilities",
+        "public_facilities_institutions": "Public facilities and institutions",
+        "open_space_recreation": "Open space and recreation",
+        "parking": "Parking",
+        "vacant_land": "Vacant land",
+        "unclassified": "Unclassified"
+      },
+      "summary_labels": {
+        "count": "Matching parcels",
+        "building_area": "Total building area",
+        "year_built": "Median year built",
+        "built_far": "Average FAR"
+      }
+    },
+    "multilayer": {
+      "title": "Downtown Brooklyn Cycling and Transit",
+      "subtitle": "4 neighborhood areas · 36 bicycle routes · 16 subway stations",
+      "layers": {
+        "neighborhoods": {
+          "name": "Neighborhood areas",
+          "field_labels": {
+            "name": "Neighborhood",
+            "borough": "Borough",
+            "area_sqmi": "Area (sq mi)"
+          }
+        },
+        "bike_routes": {
+          "name": "Bicycle routes",
+          "field_labels": {
+            "name": "Route street",
+            "facility_class": "Facility class",
+            "length_mi": "Length (mi)",
+            "segment_count": "Source segment count"
+          }
+        },
+        "subway_stations": {
+          "name": "Subway stations",
+          "field_labels": {
+            "name": "Station",
+            "routes": "Daytime routes",
+            "entrance_count": "Entrance count",
+            "entrance_types": "Entrance types"
+          }
+        }
+      }
+    }
+  },
+  "landing": {
+    "language_name": "Chinese",
+    "page_title": "Interactive Map Builder — spatial data to polished map products",
+    "description": "Turn existing spatial data into searchable, layer-aware, presentation-ready interactive map products with a deterministic Agent workflow.",
+    "nav_features": "Capabilities",
+    "nav_demos": "Demos",
+    "nav_workflow": "Reliability",
+    "eyebrow": "AN AGENT SKILL FOR MAP DELIVERY",
+    "hero_title": "Spatial data in. Map product out.",
+    "hero_body": "Turn existing spatial data into searchable, filterable, layer-aware interactive maps, save key views for presentation, and export report or publication figures from the same visual plan.",
+    "hero_visual_label": "Live multilayer map product preview",
+    "hero_badges": [
+      "Search & filter",
+      "Layer control",
+      "Saved Views",
+      "Portable HTML"
+    ],
+    "explore": "Explore live demos",
+    "source": "View source on GitHub",
+    "capabilities_eyebrow": "CORE PRODUCT CAPABILITIES",
+    "capabilities_title": "Explore, focus, and present spatial data through one interactive map.",
+    "capabilities_body": "The interface stays map-first: find objects, switch spatial context, save important positions, and hand off one portable deliverable.",
+    "capabilities": [
+      [
+        "Search & Filter",
+        "Find records by name or attributes, filter categories and numeric ranges, sort results, and inspect feature details."
+      ],
+      [
+        "Layer Control",
+        "Move between a neutral overview and layer-focused exploration while controlling visibility, legends, and basemaps independently."
+      ],
+      [
+        "Saved Views",
+        "Save up to eight named center-and-zoom views in the browser and jump back to key sites during exploration and presentation."
+      ],
+      [
+        "Portable Delivery",
+        "Deliver a self-contained HTML map and generate slide or publication figures from the same visual plan."
+      ]
+    ],
+    "demo_eyebrow": "TWO MAP PRODUCTS · REAL GENERATED HTML",
+    "demo_title": "Choose the interaction model that matches the task.",
+    "demo_body": "Both demos are generated by the repository engine from fixed NYC Open Data snapshots and embedded directly as current product outputs.",
+    "map_list_title": "Lower Manhattan parcel explorer",
+    "map_list_body": "Search, filter, sort, compare KPI summaries, and inspect individual records through linked list and map interactions.",
+    "multilayer_title": "Downtown Brooklyn mobility context",
+    "multilayer_body": "Start from Overview, focus a searchable layer, control visibility independently, inspect context, and save key map views for presentation.",
+    "open_map": "Open live map",
+    "journey_eyebrow": "EXPLORE → FOCUS → PRESENT",
+    "journey_title": "Move from the whole map to the places that matter.",
+    "journey_body": "Saved Views connects broad exploration, site inspection, and presentation: explore the whole map, inspect a site in context, then return to that exact position while presenting.",
+    "journey": [
+      [
+        "EXPLORE",
+        "See the whole picture",
+        "Search records, switch layers, filter the current dataset, and understand the overall spatial pattern."
+      ],
+      [
+        "FOCUS",
+        "Inspect one place in context",
+        "Zoom to a site, compare nearby layers, and keep the map as the primary surface for understanding spatial context."
+      ],
+      [
+        "PRESENT",
+        "Return to key views",
+        "Save named center-and-zoom positions, jump back to Overview or a site, and keep the presentation flow moving."
+      ]
+    ],
+    "workflow_eyebrow": "BUILT FOR RELIABLE HANDOFF",
+    "workflow_title": "The product experience sits on an auditable build path.",
+    "workflow_body": "The Agent interprets intent and confirms build-critical choices; MapSpec records the contract; the deterministic engine handles data, rendering, browser checks, and delivery verification.",
+    "steps": [
+      [
+        "Inspect",
+        "Discover layers, geometry, CRS, field roles, and blocking issues."
+      ],
+      [
+        "Confirm",
+        "Confirm the build-critical details that remain unresolved after inspection."
+      ],
+      [
+        "Resolve",
+        "Apply geometry-aware, density-aware visual defaults while preserving explicit choices."
+      ],
+      [
+        "Build",
+        "Create the self-contained Leaflet map and requested report figures."
+      ],
+      [
+        "Verify",
+        "Exercise browser behavior, counts, hashes, provenance, and the final delivery manifest."
+      ]
+    ],
+    "cta_title": "Try the product, then inspect the implementation.",
+    "cta_body": "Open either live map to experience the current product surface, or go to GitHub for the Agent Skill, MapSpec contract, tests, and release history.",
+    "cta_primary": "Open live demos",
+    "cta_secondary": "View GitHub",
+    "footer": "Interactive Map Builder · MIT License"
+  },
+  "view_state": {
+    "share": "Share view",
+    "close": "Close",
+    "html": "Download map HTML",
+    "export": "Export view JSON",
+    "import": "Import view JSON",
+    "help": "The HTML opens directly at this view. A view JSON needs the same map and data to restore it.",
+    "privacy": "The HTML includes ALL embedded features, including hidden and filtered-out records. Filters are not redaction. View JSON may include search terms and selected IDs. Share only with authorized recipients.",
+    "restored": "View restored.",
+    "invalid": "View could not be restored. The current map is unchanged.",
+    "mismatch": "This view belongs to a different map or data version.",
+    "oversized": "View file exceeds the 1 MiB limit.",
+    "downloaded": "Download prepared. The original build manifest does not cover this browser-exported copy."
+  }
+}
